@@ -11,6 +11,13 @@ const DashboardNavbar = async () => {
     const user = await currentUser();
     firstName = user?.firstName || user?.username || "";
   } catch (error) {
+    // Let Next's dynamic-rendering signal propagate instead of swallowing it.
+    if (
+      error instanceof Error &&
+      (error as { digest?: string }).digest === "DYNAMIC_SERVER_USAGE"
+    ) {
+      throw error;
+    }
     console.error("Error fetching user data:", error);
   }
 
