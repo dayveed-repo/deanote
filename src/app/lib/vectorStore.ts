@@ -1,7 +1,6 @@
 import { MongoClient } from "mongodb";
-import { GoogleGenerativeAIEmbeddings } from "@langchain/google-genai";
 import { MongoDBAtlasVectorSearch } from "@langchain/mongodb";
-import { TaskType } from "@google/generative-ai";
+import { GeminiEmbeddings } from "./geminiEmbeddings";
 
 if (!process.env.MONGODB_URI) {
   throw new Error("Please add MONGODB_URI to your environment");
@@ -34,11 +33,12 @@ export async function deleteAllEmbeddings() {
   console.log("✅ All embeddings deleted");
 }
 
-// ✅ Use Gemini embeddings (via Google Generative AI)
-const embeddings = new GoogleGenerativeAIEmbeddings({
-  model: "text-embedding-004", // 768 dimensions
+// Gemini embeddings, kept at 768 dimensions to match the Atlas vector index.
+// (text-embedding-004 was retired by Google and now returns 404.)
+const embeddings = new GeminiEmbeddings({
+  model: "gemini-embedding-001",
   apiKey: process.env.NEXT_PUBLIC_GEMINI_API_KEY,
-  taskType: TaskType.RETRIEVAL_DOCUMENT,
+  dimensions: 768,
 });
 
 export const vectorStore = (async () => {

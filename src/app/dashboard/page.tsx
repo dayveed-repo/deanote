@@ -1,96 +1,66 @@
 "use client";
-import React, { useState } from "react";
-import { MdAddCircleOutline } from "react-icons/md";
-import Modal from "../components/Modal";
+import React, { Suspense } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Toaster } from "react-hot-toast";
 import NotesList from "../components/note/NotesList";
+import CreateNoteButton from "../components/dashboard/CreateNoteButton";
+import { noteTabs } from "../components/dashboard/Sidebar";
 
-const tabs = [
-  {
-    title: "All Notes",
-    type: "all",
-  },
-  {
-    title: "Text Based Notes",
-    type: "text",
-  },
-  {
-    title: "Documents Based Notes",
-    type: "document",
-  },
-  {
-    title: "Link Based Notes",
-    type: "link",
-  },
-];
+const validTypes = noteTabs.map((tab) => tab.type);
 
-const Dashboard = () => {
-  const [currentTab, setcurrentTab] = useState("all");
-  const [openForm, setopenForm] = useState(false);
-  const [refreshList, setRefreshList] = useState(0);
+const DashboardContent = () => {
+  const typeParam = useSearchParams().get("type") || "all";
+  const currentTab = validTypes.includes(typeParam) ? typeParam : "all";
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 md:px-0">
-      {/* Add more dashboard components here */}
+    <div className="w-full max-w-[1160px] px-5 md:px-10 pt-6 md:pt-9 pb-24 md:pb-12 flex flex-col gap-6">
       <Toaster />
-      <div className="md:hidden flex items-center space-x-2 overflow-x-scroll mt-4">
-        {tabs.map((tab) => (
-          <button
-            key={tab.type}
-            onClick={() => setcurrentTab(tab.type)}
-            className={`px-4 py-2 text-sm font-medium min-w-max transition-colors cursor-pointer ${
-              currentTab === tab.type
-                ? "border-b-2 border-[var(--primary)] text-[var(--primary)]"
-                : "text-[var(--foreground-secondary)] hover:bg-gray-200"
-            }`}
-          >
-            {tab.title}
-          </button>
-        ))}
-      </div>
 
-      <div className="flex items-center justify-between mt-5 md:mt-8">
-        <h1 className="text-lg md:text-2xl font-bold">Notes</h1>
-
-        <div className="hidden md:flex items-center space-x-2">
-          {tabs.map((tab) => (
-            <button
-              key={tab.type}
-              onClick={() => setcurrentTab(tab.type)}
-              className={`px-4 py-2 text-sm font-medium transition-colors cursor-pointer ${
-                currentTab === tab.type
-                  ? "border-b-2 border-[var(--primary)] text-[var(--primary)]"
-                  : "text-[var(--foreground-secondary)] hover:bg-gray-200"
-              }`}
-            >
-              {tab.title}
-            </button>
-          ))}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display font-bold text-3xl md:text-4xl tracking-[-0.03em] leading-tight">
+            Notes
+          </h1>
+          <p className="text-[15px] text-ink2 mt-1.5">
+            Pick up where you left off.
+          </p>
         </div>
 
-        <button
-          className="button flex items-center space-x-2 cursor-pointer"
-          onClick={() => setopenForm(true)}
+        <div
+          role="tablist"
+          aria-label="Filter by type"
+          className="flex gap-1 bg-[#ece9f6] p-1 rounded-xl max-w-full overflow-x-auto"
         >
-          <MdAddCircleOutline className="w-4 h-4" /> <span>Create Note</span>
-        </button>
+          {noteTabs.map((tab) => (
+            <Link
+              key={tab.type}
+              role="tab"
+              aria-selected={currentTab === tab.type}
+              href={tab.type === "all" ? "/dashboard" : `/dashboard?type=${tab.type}`}
+              className={`h-9 px-4 flex items-center rounded-[9px] text-sm whitespace-nowrap transition-colors ${
+                currentTab === tab.type
+                  ? "bg-surface text-ink font-semibold shadow-[0_1px_3px_rgba(22,19,43,.12)]"
+                  : "text-ink2 font-medium hover:text-ink"
+              }`}
+            >
+              {tab.short}
+            </Link>
+          ))}
+        </div>
       </div>
 
-      <div className="mt-4 w-full">
-        <NotesList
-          setRefreshList={setRefreshList}
-          refreshList={refreshList}
-          currentTab={currentTab}
-        />
-      </div>
+      <NotesList currentTab={currentTab} />
 
-      <Modal
-        open={openForm}
-        onClose={() => setopenForm(false)}
-        setRefreshList={setRefreshList}
-      />
+      <CreateNoteButton variant="fab" />
     </div>
   );
 };
+
+const Dashboard = () => (
+  <Suspense fallback={null}>
+    <DashboardContent />
+  </Suspense>
+);
 
 export default Dashboard;

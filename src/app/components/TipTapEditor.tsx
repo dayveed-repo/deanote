@@ -141,7 +141,7 @@ const Tiptap = ({
       );
 
       if (!highlightedQuestion) {
-        toast.error("Ask a question to obtain an AI based response");
+        return toast.error("Select a question in your note, then press Ask AI");
       }
 
       setprocessing(true);
@@ -173,15 +173,14 @@ const Tiptap = ({
         }
       }
 
+      // Models often wrap HTML answers in a ```html fence; strip only the fence
+      const cleanedResponse = fullResponse
+        .replace(/^\s*```(?:html)?\s*/i, "")
+        .replace(/\s*```\s*$/, "")
+        .replaceAll("<>", "");
+
       const allcontent = editor.getHTML();
-      editor.commands.setContent(
-        allcontent +
-          "" +
-          fullResponse
-            ?.replaceAll("`", "")
-            .replaceAll("html", "")
-            .replaceAll("<>", "")
-      );
+      editor.commands.setContent(allcontent + cleanedResponse);
 
       setprocessing(false);
     } catch (error) {
@@ -192,14 +191,15 @@ const Tiptap = ({
   };
 
   return (
-    <div
-      className={`md:min-w-[60%] ${
-        note?.type === "link" || note?.type === "document"
-          ? "md:max-w-[60%]"
-          : ""
-      } flex-grow space-y-3`}
+    <section
+      aria-label="Note editor"
+      className="flex-[1_1_560px] min-w-0 bg-surface border border-line rounded-[20px] overflow-hidden flex flex-col"
     >
-      <div className="border-b-[0.5px] border-b-gray-300 gap-x-5 gap-y-3 flex items-center py-2 flex-wrap">
+      <div
+        role="toolbar"
+        aria-label="Formatting"
+        className="gap-x-1.5 gap-y-2 flex items-center px-3 py-2.5 flex-wrap border-b border-line bg-[#fbfafe] [&>div]:pr-2 [&>div]:border-r [&>div]:border-line"
+      >
         <div className="flex items-center space-x-1.5">
           <button
             onClick={() =>
@@ -354,27 +354,33 @@ const Tiptap = ({
           </button>
         </div>
 
-        <div className="flex items-center space-x-2">
-          <button
-            onClick={AIQuery}
-            className="editor-icon hover:text-amber-300 transition-all hover:scale-125"
-          >
-            <BsStars />
-          </button>
-
+        <div className="ml-auto !border-0 !pr-0 flex items-center gap-3">
           {processing && (
-            <p className="text-gray-600 font-medium transition-all">
+            <p
+              className="text-ink3 text-xs font-mono animate-pulse"
+              aria-live="polite"
+            >
               Thinking...
             </p>
           )}
+
+          <button
+            onClick={AIQuery}
+            disabled={processing}
+            title="Select a question in your note, then press Ask AI"
+            className="flex items-center gap-2 h-9 px-3.5 rounded-[9px] bg-deep text-white text-[13px] font-semibold cursor-pointer transition-all hover:brightness-125 disabled:opacity-60"
+          >
+            <BsStars className="text-amber text-[15px]" />
+            Ask AI
+          </button>
         </div>
       </div>
 
       <EditorContent
         editor={editor}
-        className="bg-white shadow-sm min-h-[60vh] p-2"
+        className="flex-1 min-h-[60vh] px-5 py-6 md:px-11 md:py-9"
       />
-    </div>
+    </section>
   );
 };
 

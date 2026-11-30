@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // jsdom and puppeteer must run from node_modules, not be bundled
+  serverExternalPackages: ["jsdom", "puppeteer"],
   typescript: {
     // ✅ Ignore TS errors in production builds
     ignoreBuildErrors: true,

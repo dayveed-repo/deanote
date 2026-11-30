@@ -1,4 +1,6 @@
 import DashboardNavbar from "../components/DashboardNavbar";
+import DashboardShell from "../components/dashboard/DashboardShell";
+import DashboardUserSync from "../components/dashboard/DashboardUserSync";
 
 export default function Layout({
   children,
@@ -6,9 +8,9 @@ export default function Layout({
   children: React.ReactNode;
 }>) {
   return (
-    <div className="w-full min-h-screen flex flex-col bg-gray-50">
-      <DashboardNavbar />
-      {children}
-    </div>
+    <>
+      <DashboardUserSync />
+      <DashboardShell topbar={<DashboardNavbar />}>{children}</DashboardShell>
+    </>
   );
 }

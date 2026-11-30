@@ -13,6 +13,12 @@ export function isValidURL(str: string) {
   return pattern.test(str);
 }
 
+// Users often paste "example.com/page"; the browser and fetch need a scheme
+export const normalizeUrl = (url: string) => {
+  const trimmed = (url || "").trim();
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+};
+
 export const bytesToMB = (bytes: number) => {
   return bytes / (1024 * 1024); // 1 MB = 1024 * 1024 bytes
 };

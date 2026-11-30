@@ -1,15 +1,10 @@
-import path from "path";
-import { isValidURL } from "../helper";
+import { isValidURL, normalizeUrl } from "../helper";
 import {
-  convertFilePathToBase64,
-  convertTextToFile,
   deleteFileRefInBucket,
   extractFileInfo,
-  getFileRef,
-  getFileURL,
+  uploadFileToCloudinary,
 } from "./fileServices";
-import { extractTextWithPuppeteer } from "./linkService";
-import fs from "fs";
+import { LinkError, extractTextFromLink } from "./linkService";
 import Note from "../models/Note";
 import { dbConnect } from "./db";
 
@@ -18,51 +13,45 @@ export const processNoteLink = async (link: string, title: string) => {
     if (!link) return { error: "Link is required" };
     if (!title) return { error: "Title is required" };
 
-    if (!isValidURL(link)) {
+    const url = normalizeUrl(link);
+
+    if (!isValidURL(url)) {
       return { error: "Link must be a valid URL" };
     }
 
     const refinedTitle = title.toLowerCase().trim().replaceAll(" ", "_");
 
-    const extractedText = await extractTextWithPuppeteer(link);
-    // console.log(extractedText);
+    const extractedText = await extractTextFromLink(url);
 
-    // return {
-    //   success: true,
-    //   fileUrl: "",
-    //   fileRef: "",
-    //   mimeType: "",
-    //   sizeInBytes: "",
-    // };
-    const filePath = await convertTextToFile(
+    // Upload straight from memory: no temp file on disk
+    const base64OfFile = `data:text/plain;base64,${Buffer.from(
       extractedText,
-      `${refinedTitle}.txt`
-    );
-    const base64OfFile = await convertFilePathToBase64(filePath);
+      "utf8"
+    ).toString("base64")}`;
     const extractedFileInfo = extractFileInfo(base64OfFile);
 
-    fs.unlinkSync(filePath);
+    const uploadedFile = await uploadFileToCloudinary(
+      refinedTitle,
+      base64OfFile
+    );
 
-    const fileStorageRef = await getFileRef(refinedTitle, base64OfFile);
-
-    if (fileStorageRef?.error) {
-      return { error: fileStorageRef.error };
-    }
-
-    const fileUrl = await getFileURL(fileStorageRef.fileRef);
-
-    if (fileUrl.error) {
-      return { error: fileUrl.error };
+    if (uploadedFile?.error) {
+      return { error: uploadedFile.error };
     }
 
     return {
       success: true,
-      fileUrl: fileUrl.url,
-      fileRef: fileStorageRef.fileRef,
+      fileUrl: uploadedFile.fileUrl,
+      fileRef: uploadedFile.fileRef,
       mimeType: extractedFileInfo.mimeType,
       sizeInBytes: extractedFileInfo.sizeInBytes,
     };
   } catch (error) {
+    // LinkError messages are written for users ("couldn't read enough text…")
+    if (error instanceof LinkError) {
+      return { error: error.message };
+    }
+
     console.log({ error: "Error occured in link process service " + error });
     return { error: "Error occured in link process service" };
   }
@@ -87,24 +76,17 @@ export const processNoteDocument = async (
       return { error: "File size exceeds the maximum limit of 10MB" };
     }
 
-    // Get file reference
-    const fileRef = await getFileRef(title, fileBase64);
+    // Upload file to Cloudinary
+    const uploadedFile = await uploadFileToCloudinary(title, fileBase64);
 
-    if (fileRef?.error) {
-      return { error: fileRef.error };
-    }
-
-    // Get file URL
-    const fileUrl = await getFileURL(fileRef.fileRef);
-
-    if (fileUrl?.error) {
-      return { error: fileUrl.error };
+    if (uploadedFile?.error) {
+      return { error: uploadedFile.error };
     }
 
     return {
       success: true,
-      fileUrl: fileUrl.url,
-      fileRef: fileRef.fileRef,
+      fileUrl: uploadedFile.fileUrl,
+      fileRef: uploadedFile.fileRef,
       fileType: fileInfo.fileType,
       sizeInBytes: fileInfo.fileSizeInBytes,
     };
@@ -129,7 +111,10 @@ export const deleteNote = async (noteId: string) => {
     }
 
     if (note.type === "link" || note.type === "document") {
-      const deletedRes = await deleteFileRefInBucket(note?.fileRef);
+      const deletedRes = await deleteFileRefInBucket(
+        note?.fileRef,
+        note?.fileUrl
+      );
 
       if (deletedRes.error) {
         return { error: "An error occured while deleting file ref" };

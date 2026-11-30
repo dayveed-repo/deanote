@@ -7,7 +7,7 @@ export async function POST(req: NextRequest) {
   const { query, noteId } = await req.json();
 
   if (!query || !noteId) {
-    NextResponse.json(
+    return NextResponse.json(
       { error: "Required parameters are missing" },
       { status: 422 }
     );
@@ -30,21 +30,25 @@ export async function POST(req: NextRequest) {
       !ingestedEmbedding.results ||
       !ingestedEmbedding.results.length
     ) {
-      NextResponse.json({ error: "No results found" }, { status: 404 });
+      return NextResponse.json({ error: "No results found" }, { status: 404 });
     }
 
-    ingestedEmbedding.results?.forEach((res) => {
+    ingestedEmbedding.results.forEach((res) => {
       if (res.content) {
         answers += res.content + "\n";
       }
     });
 
     if (!answers) {
-      NextResponse.json({ error: "No results found" }, { status: 404 });
+      return NextResponse.json({ error: "No results found" }, { status: 404 });
     }
 
     return NextResponse.json({ success: true, answers }, { status: 200 });
   } catch (error) {
-    return NextResponse.json({ error: error }, { status: 500 });
+    console.error("Error querying note:", error);
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Query failed" },
+      { status: 500 }
+    );
   }
 }

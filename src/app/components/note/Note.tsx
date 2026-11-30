@@ -1,84 +1,72 @@
 "use client";
-import Image from "next/image";
 import React, { useState } from "react";
-import { MdDelete } from "react-icons/md";
 import moment from "moment";
 import { useRouter } from "next/navigation";
-import { getIcon } from "@/app/helper";
+import { LuTrash2 } from "react-icons/lu";
 import DeleteModal from "./DeleteModal";
+import { NoteTypeBadge } from "./NoteTypeBadge";
 
 const Note = ({
   title,
   type,
   lastUpdate,
   _id,
-  setRefreshList,
+  onDeleted,
 }: {
   title: string;
   type: string;
   lastUpdate: string;
-  setRefreshList: React.Dispatch<React.SetStateAction<number>>;
+  onDeleted: () => void;
   _id: string;
 }) => {
   const router = useRouter();
-  const iconSrc = getIcon(type);
-
   const [isDeleteOpen, setisDeleteOpen] = useState(false);
 
+  const open = () => router.push(`/dashboard/note/${_id}`);
+
   return (
-    <div
-      onClick={() => router.push(`/dashboard/note/${_id}`)}
-      className="md:flex items-center p-2 md:p-4 space-y-1.5 bg-white hover:bg-[var(--secondary)] transition-bg duration-300 cursor-pointer"
-    >
-      <div className="space-y-1 w-full md:w-[65%]">
-        <h3 className="text-base font-semibold">{title}</h3>
+    <article className="group relative bg-surface border border-line hover:border-[#cfc4f3] hover:shadow-[0_14px_30px_-20px_rgba(106,66,222,.5)] rounded-[18px] p-5 min-h-[176px] flex flex-col gap-4 transition-all min-w-0">
+      <div className="flex items-center justify-between gap-2">
+        <NoteTypeBadge type={type} />
+
+        <button
+          aria-label={`Delete ${title}`}
+          className="relative z-10 w-8 h-8 -mr-1.5 grid place-items-center rounded-lg text-ink3 hover:bg-danger-soft hover:text-danger transition-colors cursor-pointer"
+          onClick={() => setisDeleteOpen(true)}
+        >
+          <LuTrash2 className="w-[17px] h-[17px]" />
+        </button>
       </div>
 
-      <div className="flex items-center space-x-1 md:w-[15%]">
-        <Image
-          src={iconSrc}
-          alt={type}
-          height={0}
-          width={0}
-          unoptimized
-          className="h-4 md:h-5 w-auto"
-        />
-        {type ? (
-          <p className="text-xs md:text-sm text-[var(--foreground-secondary)] capitalize">
-            {type} Based
-          </p>
-        ) : (
-          ""
-        )}
-      </div>
-
-      <div className="flex items-center space-x-3 justify-between md:w-[20%]">
-        <p className="text-xs md:text-sm text-gray-700">
-          Last Updated:{" "}
-          <span className="text-[var(--foreground-secondary)]">
-            {moment(lastUpdate).format("DD/MM/YYYY")}
-          </span>
-        </p>
-
-        <MdDelete
-          className="text-base text-gray-600 cursor-pointer hover:text-red-600"
+      <h3 className="font-display font-bold text-[19px] leading-tight tracking-tight text-balance">
+        {/* The whole card is the link target */}
+        <a
+          href={`/dashboard/note/${_id}`}
           onClick={(e) => {
-            e.stopPropagation();
-            setisDeleteOpen(true);
+            e.preventDefault();
+            open();
           }}
-        />
-      </div>
+          className="after:absolute after:inset-0 after:rounded-[18px] focus-visible:after:outline-3 focus-visible:after:outline-violet/40"
+        >
+          {title}
+        </a>
+      </h3>
+
+      <p className="mt-auto flex items-center gap-2 text-[13px] text-ink3">
+        Last updated
+        <b className="font-medium text-ink2">
+          {moment(lastUpdate).format("DD/MM/YYYY")}
+        </b>
+      </p>
 
       <DeleteModal
         isOpen={isDeleteOpen}
         noteId={_id}
         noteTitle={title}
         onClose={() => setisDeleteOpen(false)}
-        onSuccess={() => {
-          setRefreshList(Math.random());
-        }}
+        onSuccess={onDeleted}
       />
-    </div>
+    </article>
   );
 };
 

@@ -1,4 +1,4 @@
-import { isValidURL } from "@/app/helper";
+import { isValidURL, normalizeUrl } from "@/app/helper";
 import { dbConnect } from "@/app/lib/db";
 
 import User from "@/app/models/User";
@@ -52,6 +52,9 @@ export async function POST(req: NextRequest) {
           { status: 422 }
         );
       }
+
+      // "example.com/page" -> "https://example.com/page", saved that way too
+      finalLink = normalizeUrl(finalLink);
 
       const processedLink = await processNoteLink(finalLink, title);
       // return NextResponse.json({ success: true }, { status: 201 });
@@ -112,7 +115,7 @@ export async function POST(req: NextRequest) {
     );
 
     if (!user || !user._id) {
-      await deleteFileRefInBucket(fileRef?.fileRef);
+      await deleteFileRefInBucket(fileRef?.fileRef, fileUrl?.url);
       return NextResponse.json(
         { error: "Failed to verify user information" },
         { status: 401 }
@@ -135,7 +138,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!newNote || !newNote._id) {
-      await deleteFileRefInBucket(fileRef?.fileRef);
+      await deleteFileRefInBucket(fileRef?.fileRef, fileUrl?.url);
       return NextResponse.json(
         { error: "Failed to create note" },
         { status: 500 }

@@ -20,35 +20,47 @@ const Navbar = async () => {
   };
 
   return (
-    <div className="w-full px-4 py-4">
+    <header className="w-full px-4 md:px-8">
       <UserSync
         isAuthenticated={user.isAuthenticated}
         userData={updatePayload}
       />
-      <div className="max-w-6xl mx-auto flex items-center justify-between">
+      <div className="max-w-[1200px] mx-auto flex items-center justify-between h-[76px] gap-4">
         <Logo />
 
+        <nav
+          aria-label="Primary"
+          className="hidden md:flex items-center gap-8 text-[15px] font-medium text-ink2"
+        >
+          <a href="#features" className="hover:text-ink transition-colors">
+            Features
+          </a>
+          <a href="#how" className="hover:text-ink transition-colors">
+            How it works
+          </a>
+        </nav>
+
         {user?.isAuthenticated ? (
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center gap-3">
             <UserButton />
 
-            <Link href="/dashboard">
-              <button className="button">Dashboard</button>
+            <Link href="/dashboard" className="button">
+              Dashboard
             </Link>
           </div>
         ) : (
-          <div className="space-x-5">
-            <SignUpButton mode="modal">
-              <button className="button">Get Started</button>
-            </SignUpButton>
-
+          <div className="flex items-center gap-2.5">
             <SignInButton mode="modal">
               <button className="button-secondary">Login</button>
             </SignInButton>
+
+            <SignUpButton mode="modal">
+              <button className="button">Get Started</button>
+            </SignUpButton>
           </div>
         )}
       </div>
-    </div>
+    </header>
   );
 };
 
